@@ -2,7 +2,7 @@
 
 FROM alpine:3.21 AS downloader
 
-ARG VERSION=v1.0.18
+ARG VERSION=v1.0.19
 ARG TARGETOS
 ARG TARGETARCH
 
@@ -59,4 +59,4 @@ VOLUME ["/app/data", "/app/storage"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD wget -qO- "http://127.0.0.1:${PORT}/" >/dev/null || exit 1
 
-ENTRYPOINT ["/app/afile"]
+ENTRYPOINT ["/app/afile", "--docker-supervisor"]
