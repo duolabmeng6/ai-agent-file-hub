@@ -1,13 +1,10 @@
 # syntax=docker/dockerfile:1.7
 
-ARG TARGETOS=linux
-ARG TARGETARCH=amd64
-
 FROM alpine:3.21 AS downloader
 
-ARG VERSION=v1.0.17
-ARG TARGETOS=linux
-ARG TARGETARCH=amd64
+ARG VERSION=v1.0.18
+ARG TARGETOS
+ARG TARGETARCH
 
 RUN apk add --no-cache ca-certificates wget
 
@@ -42,8 +39,16 @@ ENV PORT=9000 \
 
 COPY --from=downloader /afile /app/afile
 
-RUN mkdir -p /app/data /app/storage \
-    && chown -R app:app /app
+# Check ELF e_machine against the final image, even when QEMU can run both CPUs.
+RUN set -eu; \
+    arch="$(apk --print-arch)"; \
+    machine="$(od -An -tx1 -j18 -N2 /app/afile | tr -d '[:space:]')"; \
+    case "$arch:$machine" in \
+      x86_64:3e00|aarch64:b700) ;; \
+      *) echo "afile ELF machine $machine does not match Alpine $arch" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p /app/data /app/storage; \
+    chown -R app:app /app
 
 USER app
 
