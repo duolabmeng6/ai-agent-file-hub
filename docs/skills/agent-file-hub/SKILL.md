@@ -69,10 +69,14 @@ After install:
 
 ```bash
 cd /opt/stacks/agent-file-hub
-docker compose ps
+docker compose ps -a
 docker compose logs --tail=80 agent-file-hub
-curl -I http://127.0.0.1:18787/
+curl -fsS -o /dev/null http://127.0.0.1:18787/api/auth/status
 ```
+
+The network-disabled `init-permissions` container exits with code 0 after preparing the two mounted directories and existing authentication files. The main process runs as `app`. If initialization fails, check `docker compose logs init-permissions` and the mount permissions. Keep existing files and backups. Never recursively change ownership of the storage tree.
+
+When updating, keep the original mount type. A Git clone uses named volumes. The installer and the downloadable Compose file use bind mounts. Back up the Compose file and keep any custom mounts or port mappings.
 
 Update:
 

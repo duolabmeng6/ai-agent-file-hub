@@ -117,9 +117,9 @@ scripts/sync-file-hub-release-docs.sh /path/to/ai-agent-file-hub
 
 官网页面上的版本号和页脚版本、Agent 使用的压缩包清单及 Docker 标签必须随 tag 更新。官网与公开 README 只呈现 Agent 安装和服务器 Docker Compose，不展示系统下载列表或独立 CLI 模式。`docs/docker-compose.yaml` 是官网手动 Docker 部署与安装脚本共同读取的公开配置，禁止再在 `install.sh` 内维护第二份 Compose 内容。`docs/version.json` 同时作为应用内检查更新、CLI 下载入口和 `install.sh` 默认版本解析的 manifest。
 
-公开 Compose 必须保持单文件零配置部署：镜像 tag、时区和端口直接写入 YAML，使用 `./data` 和 `./storage` 宿主机目录，容器以 root 用户运行以避免首次挂载的目录权限问题，用户保存文件后只需执行 `docker compose up -d`。不要重新引入命名卷、Compose 插值变量、`.env`、`DATA_GROUP_ID` 或启动前的 `chgrp/chmod` 步骤。
+公开配置由 `scripts/templates/docker-compose.yaml` 生成，使用 `./data` 和 `./storage`。用户只需 Docker Compose v2 和这一份配置。官网安装命令、面板复制和下载链接均指向 `docs/docker-compose.yaml`。自动安装脚本默认在 `/opt/stacks/agent-file-hub` 部署，直接运行模式仍默认使用 `~/agent-file-hub`。通过 Git 克隆的部署沿用仓库根目录配置和已有的 Docker 命名卷。升级时保持原部署目录和挂载方式。
 
-自动安装脚本的 Docker 默认目录固定为 `/opt/stacks/agent-file-hub`，安装脚本由 Agent 技能使用，官网服务器入口提供仓库 Docker Compose 的克隆与启动命令；直接运行模式仍默认使用 `~/agent-file-hub`。
+两个容器共用同一个版本标签和相同的数据挂载，`AGENT_FILE_HUB_VERSION` 可以同时覆盖它们。只有一次性、无网络的 `init-permissions` 以 root 身份运行，设置挂载目录及已有认证文件的权限。拒绝符号链接和多重硬链接，禁止递归修改用户文件。初始化成功后主程序以镜像的 `app` 用户启动。检查 `docker compose ps -a`，初始化容器应已退出且退出码为 0，主程序的 `/api/auth/status` 健康检查应通过。
 
 ## AI Agent 安装技能发版规则
 

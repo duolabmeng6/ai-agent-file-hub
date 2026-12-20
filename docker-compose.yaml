@@ -1,4 +1,37 @@
 services:
+  # 仅初始化容器使用 root，不递归更改用户文件。
+  init-permissions:
+    image: duolabmeng/agent_file_hub:${AGENT_FILE_HUB_VERSION:-v1.0.19}
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    restart: "no"
+    healthcheck:
+      disable: true
+    volumes:
+      - agent_file_hub_data:/app/data
+      - agent_file_hub_storage:/app/storage
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        chown app:app /app/data /app/storage
+        chmod u+rwx /app/data /app/storage
+        for f in /app/data/auth.json /app/data/auth.json.lock; do
+          if [ -L "$$f" ]; then
+            echo "Refusing symlink: $$f" >&2
+            exit 1
+          fi
+          if [ -e "$$f" ]; then
+            if ! test -f "$$f" || ! test "$$(stat -c %h "$$f")" = 1; then
+              echo "Expected a regular file with one link: $$f" >&2
+              exit 1
+            fi
+            chown app:app "$$f"
+            chmod 600 "$$f"
+          fi
+        done
+
+  # 主程序继续以镜像内的 app 用户运行。
   agent-file-hub:
     image: duolabmeng/agent_file_hub:${AGENT_FILE_HUB_VERSION:-v1.0.19}
     build:
@@ -7,6 +40,9 @@ services:
       args:
         VERSION: ${AGENT_FILE_HUB_VERSION:-v1.0.19}
     container_name: agent_file_hub
+    depends_on:
+      init-permissions:
+        condition: service_completed_successfully
     restart: unless-stopped
     environment:
       PORT: 9000
@@ -21,7 +57,7 @@ services:
       - agent_file_hub_data:/app/data
       - agent_file_hub_storage:/app/storage
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/ >/dev/null || exit 1"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9000/api/auth/status"]
       interval: 30s
       timeout: 5s
       start_period: 20s
