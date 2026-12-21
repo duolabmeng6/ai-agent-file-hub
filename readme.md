@@ -30,7 +30,7 @@ docker compose up -d
 已有服务请在原部署目录更新。先备份原配置和数据。如果旧配置没有 `init-permissions`，请更新 YAML，保留自定义端口和挂载。只拉取镜像不会更新配置。通过 Git 克隆安装的服务继续使用[仓库根目录配置](https://github.com/duolabmeng6/ai-agent-file-hub/blob/main/docker-compose.yaml)和原有命名卷。
 
 ```sh
-export AGENT_FILE_HUB_VERSION=v1.0.20
+export AGENT_FILE_HUB_VERSION=v1.0.21
 docker compose pull
 docker compose up -d
 ```
@@ -43,4 +43,4 @@ docker compose up -d
 - 用 Markdown 与目录保存文档、知识和项目记忆。
 - 通过 MCP 与授权目录连接 Agent，把文档分享给团队。
 
-版本：v1.0.20 · [源代码](https://github.com/duolabmeng6/ll-filebrowser)
+版本：v1.0.21 · [源代码](https://github.com/duolabmeng6/ll-filebrowser)
