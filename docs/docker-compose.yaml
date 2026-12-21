@@ -1,7 +1,7 @@
 services:
   # 仅初始化容器使用 root，不递归更改用户文件。
   init-permissions:
-    image: duolabmeng/agent_file_hub:${AGENT_FILE_HUB_VERSION:-v1.0.19}
+    image: duolabmeng/agent_file_hub:${AGENT_FILE_HUB_VERSION:-v1.0.20}
     user: "0:0"
     network_mode: none
     read_only: true
@@ -33,7 +33,7 @@ services:
 
   # 主程序继续以镜像内的 app 用户运行。
   agent-file-hub:
-    image: duolabmeng/agent_file_hub:${AGENT_FILE_HUB_VERSION:-v1.0.19}
+    image: duolabmeng/agent_file_hub:${AGENT_FILE_HUB_VERSION:-v1.0.20}
     container_name: agent_file_hub
     depends_on:
       init-permissions:

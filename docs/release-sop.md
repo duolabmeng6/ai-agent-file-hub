@@ -55,9 +55,19 @@ ruby -e 'require "yaml"; YAML.load_file(".github/workflows/release.yml"); puts "
 python3 -m json.tool /Users/ll/Desktop/2026/ai-agent-file-hub/docs/version.json >/dev/null
 ```
 
+### 手动验证构建
+
+工作流合入 `main` 后，管理员可在源码仓库执行以下命令，验证前端构建、六个平台的并行编译和统一打包校验。
+
+```bash
+gh workflow run release.yml --ref main
+```
+
+在 GitHub Actions 的 **Release Builds** 运行记录中，确认六个 `Compile` 任务和 `Package and verify all platforms` 均成功。可下载 `release-packages` 检查压缩包与校验清单。手动触发（`workflow_dispatch`）会跳过 `publish`，不会创建或更新 Release、推送 Docker 镜像或同步官网。
+
 ## 发版步骤
 
-1. 更新 `web/app/package.json` 的 `version`。
+1. 更新 `web/app/package.json` 的 `version`，同步更新 `web/app/package-lock.json` 中的版本号。
 2. 确认 `readme.md`、`.agents/skills/agent-file-hub/SKILL.md` 和官网资料源已经更新。
 3. 提交产品仓库变更。
 4. 创建并推送 tag：
@@ -71,18 +81,19 @@ python3 -m json.tool /Users/ll/Desktop/2026/ai-agent-file-hub/docs/version.json 
 
 ## 自动同步链路
 
-Release workflow 执行顺序：
+推送 tag 后，GitHub Actions 依次执行 `web` → `build` → `package` → `publish`。任一平台构建失败、产物缺失或校验失败，流程都会在发布前停止。
 
-1. 校验 tag 与 `web/app/package.json` 版本一致。
-2. 构建前端并嵌入 Go 二进制。
-3. 构建六个平台的 `afile` 单文件，使用 `embedweb,nomsgpack` 构建标签；通过 `scripts/package-release.py` 打包 Linux/macOS gzip 与 Windows ZIP，并生成压缩包 SHA-256 清单。
-4. 发布当前源码仓库 Release。
-5. 发布 `duolabmeng6/ai-agent-file-hub` 同 tag Release。
-6. 先生成统一 afile 的 Dockerfile 和官网材料，再构建并推送 Docker Hub 镜像。
-7. 写入 `duolabmeng6/ai-agent-file-hub` Release Notes。
-8. 调用 `scripts/sync-file-hub-release-docs.sh` 同步官网资料。
-9. 如果官网仓库有 diff，则提交并 push 到 `main`。
-10. 官网仓库 Pages workflow 自动部署 `docs/`。
+| 任务 | 执行内容 |
+| --- | --- |
+| `web` | 校验 `web/app/package-lock.json` 与 `package.json` 版本一致，发版时再核对 tag。前端只构建一次，由 `scripts/pack-web-assets.py` 将 `web/dist` 打包成 `internal/webassets/dist.zip`。 |
+| `build` | Linux、macOS（`darwin`）、Windows 各编译 `amd64` 和 `arm64` 两种架构，共六个并行任务。每个任务校验 Go 依赖，下载同一份 `dist.zip`，设置 `CGO_ENABLED=0`，使用 `embedweb,nomsgpack` 构建标签编译 `./cmd/afile`，独立上传本平台的二进制文件。 |
+| `package` | 六个任务全部成功后，汇总二进制文件，统一执行 `scripts/package-release.py`，生成四个 Linux/macOS gzip 包、两个 Windows ZIP 包和一份 `checksums.txt`。按清单验证全部压缩包的 SHA-256。 |
+| `publish` | 仅由推送 tag 触发。下载 `release-packages` 并再次核对 SHA-256，校验通过后执行以下发布步骤。 |
+
+1. 将六个压缩包和校验清单依次上传到源码仓库和 `duolabmeng6/ai-agent-file-hub` 的同名 tag Release。
+2. 生成 Dockerfile 和官网材料。Docker Buildx 从 `duolabmeng6/ai-agent-file-hub` 当前 tag 的 Release 下载并校验对应的 Linux 压缩包，构建 `linux/amd64` 和 `linux/arm64` 镜像并推送到 Docker Hub。
+3. 写入 `duolabmeng6/ai-agent-file-hub` 的 Release Notes，调用 `scripts/sync-file-hub-release-docs.sh` 同步官网资料并检查版本清单、安装脚本和 Compose 配置。
+4. 如有变更，提交并推送到官网仓库的 `main`，由 Pages workflow 自动部署 `docs/`。
 
 同步脚本：
 

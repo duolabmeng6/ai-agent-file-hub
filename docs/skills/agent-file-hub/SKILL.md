@@ -116,7 +116,7 @@ AGENT_FILE_HUB_MODE=direct bash install.sh
 Pin a specific version:
 
 ```bash
-AGENT_FILE_HUB_VERSION=v1.0.19 AGENT_FILE_HUB_MODE=direct bash install.sh
+AGENT_FILE_HUB_VERSION=v1.0.20 AGENT_FILE_HUB_MODE=direct bash install.sh
 ```
 
 Linux x64 asset:
